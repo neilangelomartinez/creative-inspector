@@ -43,3 +43,7 @@ For the optional browser suite, install Chrome and FFmpeg with libx264. Run `npm
 ## License
 
 The app is MIT licensed. See [third-party notices](public/third-party.txt) for dependency licenses. The application is independent of the advertising platforms.
+
+## Gifty PH examples
+
+[Inspect both ad concepts](https://neilangelomartinez.github.io/creative-inspector/?demo=gifty). The two AI-generated examples use a 1080 × 1350 anniversary layout and a 1080 × 1080 family layout for Neil’s personalized song brand. They illustrate placement checks and carry no campaign performance claims. The MIT license covers the software. Gifty PH branding and promotional examples are excluded.

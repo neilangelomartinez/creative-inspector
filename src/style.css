@@ -466,3 +466,9 @@ dd {
     transform: none;
   }
 }
+.demo.gifty { text-align:left; padding:12px 16px; }
+.gifty small { display:block; color:var(--muted); font-size:12px; margin-top:4px; }
+.pair { display:flex; align-items:center; flex-shrink:0; }
+.pair img { width:36px; height:45px; object-fit:cover; border-radius:5px; }
+.pair img + img { margin-left:-10px; height:36px; transform:rotate(7deg); }
+@media(max-width:420px) { .demo.gifty { padding:10px; gap:9px; font-size:14px; } }

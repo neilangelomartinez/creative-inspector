@@ -88,6 +88,13 @@ try {
   await page.getByText(/Could not read/).waitFor();
   await page.getByLabel("Clear all files").click();
   await page.getByText("Choose files").waitFor();
+  await page.getByText('Inspect Gifty PH ads').click();
+  await page.getByText('1080 × 1350').waitFor();
+  await page.getByText('gifty-mama.jpg').click();
+  await page.getByText('1080 × 1080').waitFor();
+  await page.goto("http://localhost:4239/creative-inspector/?demo=gifty");
+  await page.getByText('1080 × 1350').waitFor();
+  await layout("gifty", 390);
   assert.deepEqual(external, []);
 } finally {
   await browser.close();

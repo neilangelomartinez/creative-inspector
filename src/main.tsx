@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import {
   ArrowUpRight,
@@ -218,9 +218,30 @@ function App() {
   const picker = useRef<HTMLInputElement>(null);
   const active = rows[selected];
   const choose = () => picker.current?.click();
-  async function add(files: File[]) {
-    if (!files.length || busy) return;
+  const [demoError, setDemoError] = useState("");
+  function loadGifty() {
+    void add(Promise.all(["gifty-anniversary.jpg", "gifty-mama.jpg"].map(async name => {
+      const response = await fetch(new URL("./examples/" + name, document.baseURI));
+      if (!response.ok || !response.headers.get("content-type")?.startsWith("image/")) throw Error();
+      return new File([await response.blob()], name, { type: "image/jpeg" });
+    })));
+  }
+  useEffect(() => {
+    if (new URLSearchParams(location.search).get("demo") === "gifty") loadGifty();
+  }, []);
+  async function add(input: File[] | Promise<File[]>) {
+    if (busy) return;
     setBusy(true);
+    setDemoError("");
+    let files: File[];
+    try {
+      files = await input;
+    } catch {
+      setDemoError("The example images could not load. Retry or choose local files.");
+      setBusy(false);
+      return;
+    }
+    if (!files.length) { setBusy(false); return; }
     const next = files.map((file) => ({
       file,
       url: URL.createObjectURL(file),
@@ -377,9 +398,14 @@ function App() {
                   </button>
                   <small>JPG, PNG, GIF, WebP · MP4, MOV, WebM, MKV</small>
                 </div>
+                <button className="demo gifty" onClick={loadGifty} disabled={busy}>
+                  <span className="pair" aria-hidden="true"><img src="./examples/gifty-anniversary.jpg" alt="" /><img src="./examples/gifty-mama.jpg" alt="" /></span>
+                  <span>Inspect Gifty PH ads<small>Two AI concepts · 4:5 and 1:1</small></span><ArrowRight />
+                </button>
+                {demoError && <p role="alert">{demoError}</p>}
                 <button
                   className="demo"
-                  onClick={async () => add([await sample()])}
+                  disabled={busy} onClick={() => void add(sample().then(file => [file]))}
                 >
                   <ImagePlus /> Try a sample creative <ArrowRight />
                 </button>
