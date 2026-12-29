@@ -94,3 +94,49 @@ test("convention and quoting protect CSV exports", () => {
   expect(result).toContain(`"'=1+""2"",x.jpg"`);
   expect(result).toContain("Fits checks");
 });
+
+import { matchesFilter } from "../src/specs";
+import { acceptedMedia } from "../src/read";
+import { visualReport } from "../src/report";
+test("filters across applicable placements only", () => {
+  const row = { asset: video, file: new File(["data"], "video.mp4"), url: "" };
+  expect(matchesFilter(row, placements, "Fits checks")).toBe(true);
+  expect(matchesFilter(row, [meta], "All files")).toBe(false);
+  expect(matchesFilter(row, [meta], "Flagged")).toBe(false);
+  expect(
+    matchesFilter(
+      { ...row, asset: { ...video, width: 100 } },
+      [reels],
+      "Outside limits",
+    ),
+  ).toBe(true);
+  expect(
+    matchesFilter(
+      { ...row, asset: undefined, error: "Empty" },
+      [reels],
+      "Flagged",
+    ),
+  ).toBe(true);
+  expect(matchesFilter({ ...row, asset: image }, [meta], "Review")).toBe(true);
+});
+test("Instagram image guidance and folder extensions", () => {
+  const [, , , , , , feed, story] = placements;
+  expect(inspect({ ...image, width: 1080, height: 1350 }, feed).status).toBe(
+    "Fits checks",
+  );
+  expect(inspect({ ...image, width: 1080, height: 1920 }, story).status).toBe(
+    "Fits checks",
+  );
+  expect(inspect({ ...image, width: 499 }, feed).status).toBe("Outside limits");
+  expect(acceptedMedia(new File([], "clip.MOV"))).toBe(true);
+  expect(acceptedMedia(new File([], ".thumbnails.jpg"))).toBe(false);
+  expect(acceptedMedia(new File([], "notes.txt"))).toBe(false);
+});
+test("reports escape file and error text", async () => {
+  const report = await visualReport([
+    { file: new File([], "<b>.png"), url: "", error: "Try a <new> image" },
+  ]);
+  const html = await report.text();
+  expect(html).toContain("&lt;b&gt;.png");
+  expect(html).toContain("Try a &lt;new&gt; image");
+});

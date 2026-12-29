@@ -6,6 +6,20 @@ Check campaign images and videos before launch. Pick **Try a sample creative** f
 
 All media stays in your browser. There is no account, telemetry, remote AI or upload service. The app loads its own code and fonts from the host. Links to placement guides open external websites. Clearing a batch or reloading releases the local previews. Downloaded reports contain filenames and should be treated accordingly.
 
+![Creative Inspector showing a Gifty PH sample with placement checks](docs/preview.png)
+
+## Try a workflow
+
+1. [Load the two Gifty PH samples](https://neilangelomartinez.github.io/creative-inspector/?demo=gifty) or add a folder. Folder drops depend on browser support.
+2. Choose one of seven preview layouts. Compare Fill and Fit, adjust the caption and button, and check the safe zone. The controls and margins are illustrative.
+3. Open **Creative studio**. Position an image with Crop, Pad or Blur. Save a named JPEG or export a ZIP at one or all four sizes (1080 × 1080, 1080 × 1350, 1080 × 1920 and 1200 × 628). ZIP export skips videos and unreadable files. Video downloads preserve the source bytes.
+4. Select **Scan text** for local English OCR on the rendered still. The first scan downloads about 7 MB of self-hosted code and model data. Mark a logo region manually to check placement. Word coverage, text size at 360 px, contrast, logo overlap and image similarity are estimates. Review the actual output before use.
+5. Filter **Batch compatibility** by placement or status. Export matching files to CSV or download an HTML report with image thumbnails and video metadata. Open the report locally to print or save as PDF. Treat reports as copies of potentially private media.
+
+Select **Quick tour** for a walkthrough or **Filipino** for translated controls and instructions. Some technical messages and exported fields stay in English.
+
+[Release history](CHANGELOG.md) · [Roadmap](ROADMAP.md) · [Contribute](CONTRIBUTING.md) · [Security](SECURITY.md)
+
 ## What gets checked
 
 **Fits checks** means the file meets this tool’s selected checks. **Review** means a recommendation or estimate deserves attention. **Outside limits** flags a measured conflict with a selected technical limit. Each placement has a different scope. These checks cannot predict approval or replace a preview in Ads Manager.
@@ -13,6 +27,8 @@ All media stays in your browser. There is no account, telemetry, remote AI or up
 | Placement and official guide | Checks |
 | --- | --- |
 | [Meta Facebook feed](https://business-auth.facebook.com/business/ads-guide/update/image) | Image size, minimum width, 4:5 minimum height, recommended format and ratio |
+| [Instagram Feed](https://business-auth.facebook.com/business/ads-guide/update/image/instagram-feed/outcome-leads/on-ad) | Image format, file size, width and 4:5 framing |
+| [Instagram Stories](https://business-auth.facebook.com/business/ads-guide/update/image/instagram-story/traffic/website) | Image format, file size, width and 9:16 framing |
 | [TikTok Non-Spark](https://ads.tiktok.com/resources/help/article/tiktok-auction-in-feed-ads?lang=en) | Supported video container subset, dimensions, file size, duration and estimated bitrate |
 | [Google responsive display](https://support.google.com/google-ads/answer/7005917) | Square and landscape image dimensions, size and format guidance |
 | [YouTube Shorts ads](https://support.google.com/google-ads/answer/16041383) | Vertical framing and duration recommendations only. Ads of 60 seconds or longer are flagged for review. |
@@ -25,7 +41,7 @@ Guides reviewed 29 December 2026. Rules in [src/specs.ts](src/specs.ts) use a 1%
 
 - Images use the browser's own decoder for JPEG, PNG, GIF and WebP. Animated images receive only still-image checks.
 - Video metadata is read locally with [Mediabunny](https://github.com/Vanilagy/mediabunny) for MP4, MOV, WebM and MKV containers. Some codecs can be inspected even when browser playback fails. FPS and bitrate estimates sample up to 180 video packets. They may differ from whole-file averages.
-- Audio, legal rights, policy compliance, campaign settings and visual content are outside scope. Large batches and very high resolution files can consume substantial device memory. The app processes files sequentially.
+- Audio, legal rights, policy compliance, campaign settings and interpretation of visual content are outside scope. Large batches and very high resolution files can consume substantial device memory. The app processes files sequentially.
 
 ## Develop locally
 
@@ -42,7 +58,7 @@ For the optional browser suite, install Chrome and FFmpeg with libx264. Run `npm
 
 ## License
 
-The app is MIT licensed. See [third-party notices](public/third-party.txt) for dependency licenses. The application is independent of the advertising platforms.
+The app is MIT licensed. See [third-party notices](public/third-party.txt) and [Studio notices](public/studio-licenses.txt) for dependency licenses. The application is independent of the advertising platforms.
 
 ## Gifty PH examples
 

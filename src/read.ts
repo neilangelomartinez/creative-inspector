@@ -127,3 +127,51 @@ export function sample() {
     ),
   );
 }
+
+export async function droppedFiles(transfer: DataTransfer) {
+  const fallback = Array.from(transfer.files);
+  const entries = Array.from(transfer.items).map((item) =>
+    item.webkitGetAsEntry?.(),
+  );
+  if (!entries.some((entry) => entry?.isDirectory)) return fallback;
+  const files: File[] = [];
+  async function visit(entry: FileSystemEntry) {
+    if (entry.name.startsWith(".")) return;
+    if (entry.isFile) {
+      const file = await new Promise<File>((resolve, reject) =>
+        (entry as FileSystemFileEntry).file(resolve, reject),
+      );
+      // Preserve relative names for duplicate basenames. Never include a system path.
+      Object.defineProperty(file, "webkitRelativePath", {
+        value: entry.fullPath.replace(/^\//, ""),
+      });
+      files.push(file);
+    } else if (entry.isDirectory) {
+      const reader = (entry as FileSystemDirectoryEntry).createReader();
+      while (true) {
+        const block = await new Promise<FileSystemEntry[]>((resolve, reject) =>
+          reader.readEntries(resolve, reject),
+        );
+        if (!block.length) break;
+        for (const child of block) await visit(child);
+      }
+    }
+  }
+  for (const entry of entries) if (entry) await visit(entry);
+  return files.filter(acceptedMedia);
+}
+
+export function acceptedMedia(file: File) {
+  return (
+    /\.(jpe?g|png|gif|webp|mp4|mov|webm|mkv)$/i.test(file.name) &&
+    !(file.webkitRelativePath || file.name).split("/").some((part) => part.startsWith("."))
+  );
+}
+
+export function readError(file: File) {
+  if (!file.size)
+    return "Could not read this file. It is empty or a folder. Choose a folder with the folder picker.";
+  if (!acceptedMedia(file))
+    return "Could not read this file. Choose JPG, PNG, GIF, WebP, MP4, MOV, WebM or MKV.";
+  return "Could not read this file. Check the file opens on your device, then try exporting as JPG or H.264 MP4.";
+}

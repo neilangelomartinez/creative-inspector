@@ -1,3 +1,6 @@
+import { t as tr, useLanguage } from "./i18n";
+import Guide from "./Guide";
+import Studio from "./Studio";
 import { useState, useRef, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -12,7 +15,7 @@ import {
   Upload,
   CheckCircle2,
   AlertTriangle,
-  Frame,
+  FolderOpen,
   FileX2,
   Layers,
   Plus,
@@ -22,7 +25,10 @@ import "@fontsource-variable/manrope";
 import "@fontsource/ibm-plex-mono/500.css";
 import "./style.css";
 import { type Entry, placements, ratio, inspect, naming, csv } from "./specs";
-import { read, sample } from "./read";
+import { read, sample, droppedFiles, acceptedMedia, readError } from "./read";
+import Matrix from "./Matrix";
+import Simulator from "./Simulator";
+import { save } from "./report";
 
 function Art() {
   return (
@@ -70,8 +76,12 @@ function Specs({ entry }: { entry?: Entry }) {
   return (
     <section className="panel specs">
       <div className="section-title">
-        <h2>{a ? "Placement checks" : "Supported placements"}</h2>
-        <span className="badge">{a ? "03" : "06"}</span>
+        <h2>{a ? tr("Placement checks") : tr("Supported placements")}</h2>
+        <span className="badge">
+          {String(
+            placements.filter((p) => !a || a.kind === p.type).length,
+          ).padStart(2, "0")}
+        </span>
       </div>
       {placements
         .filter((p) => !a || a.kind === p.type)
@@ -90,7 +100,7 @@ function Specs({ entry }: { entry?: Entry }) {
                     ) : (
                       <CheckCircle2 size={14} />
                     )}
-                    {result.status}
+                    {tr(result.status)}
                   </span>
                 ) : (
                   <span className="badge">{p.type}</span>
@@ -106,17 +116,18 @@ function Specs({ entry }: { entry?: Entry }) {
           );
         })}
       <p className="aside-note">
-        Open a placement for its official specs. Checks cover selected technical
-        limits and recommendations. Platform approval can vary.
+        Outside limits indicates a measured conflict. Review flags a
+        recommendation. Fits checks covers the listed criteria only. Open a
+        placement for official specs before publishing.
       </p>
     </section>
   );
 }
 function Preview({ entry }: { entry: Entry }) {
   const a = entry.asset!;
-  const [zone, setZone] = useState("Off");
+
   const [playError, setError] = useState(false);
-  const zones = ["Off", "Reels", "Center 80%"];
+
   const meta = [
     ["Size", a.width + " × " + a.height],
     ["Ratio", ratio(a)],
@@ -137,52 +148,24 @@ function Preview({ entry }: { entry: Entry }) {
     <section className="panel preview">
       <div className="section-title">
         <h2>{a.name}</h2>
-        <label>
-          <Frame size={17} /> Safe zone{" "}
-          <select value={zone} onChange={(e) => setZone(e.target.value)}>
-            {zones.map((z) => (
-              <option key={z}>{z}</option>
-            ))}
-          </select>
-        </label>
       </div>
-      <div className="stage">
-        <div
-          style={{
-            width: "min(100%, " + (390 * a.width) / a.height + "px)",
-            aspectRatio: a.width + "/" + a.height,
-          }}
-        >
-          {a.kind === "Video" ? (
-            <video
-              src={entry.url}
-              controls
-              playsInline
-              preload="auto"
-              onError={() => setError(true)}
-            />
-          ) : (
-            <img src={entry.url} alt={a.name} />
-          )}
-          {zone !== "Off" && (
-            <div
-              className="safe"
-              style={{ inset: zone === "Reels" ? "14% 6% 35%" : "10%" }}
-            />
-          )}
-        </div>
-      </div>
+      <Simulator asset={a}>
+        {a.kind === "Video" ? (
+          <video
+            src={entry.url}
+            controls
+            playsInline
+            preload="auto"
+            onError={() => setError(true)}
+          />
+        ) : (
+          <img src={entry.url} alt={a.name} />
+        )}
+      </Simulator>
       {playError && (
         <small role="alert">
           Your browser cannot preview this codec. File checks are still
           available.
-        </small>
-      )}
-      {zone !== "Off" && (
-        <small>
-          {zone === "Reels"
-            ? "Reels guide for 9:16 video. Keep 14% clear at top, 35% below and 6% on each side."
-            : "Illustrative 10% margin on all sides. Actual interface overlays vary by device."}
         </small>
       )}
       <dl>
@@ -199,7 +182,7 @@ function Preview({ entry }: { entry: Entry }) {
         </small>
       )}
       <p className="naming">
-        <strong>File naming</strong> · {naming(a.name)}
+        <strong>{tr("File naming")}</strong> · {naming(a.name)}
       </p>
     </section>
   );
@@ -210,26 +193,48 @@ function size(n: number) {
     : (n / 1e6).toFixed(2) + " MB";
 }
 function App() {
+  useLanguage();
   const [light, setLight] = useState(false),
     [drag, setDrag] = useState(false),
     [busy, setBusy] = useState(false);
   const [rows, setRows] = useState<Entry[]>([]),
     [selected, setSelected] = useState(0);
   const picker = useRef<HTMLInputElement>(null);
+  const folderPicker = useRef<HTMLInputElement>(null);
   const active = rows[selected];
+  const chooseFolder = () => folderPicker.current?.click();
+  const folderButton = "webkitdirectory" in HTMLInputElement.prototype && (
+    <button disabled={busy} onClick={chooseFolder}>
+      <FolderOpen />
+      {tr("Add folder")}
+    </button>
+  );
   const choose = () => picker.current?.click();
   const [demoError, setDemoError] = useState("");
   function loadGifty() {
-    void add(Promise.all(["gifty-anniversary.jpg", "gifty-mama.jpg"].map(async name => {
-      const response = await fetch(new URL("./examples/" + name + "?v=2", document.baseURI));
-      if (!response.ok || !response.headers.get("content-type")?.startsWith("image/")) throw Error();
-      return new File([await response.blob()], name, { type: "image/jpeg" });
-    })));
+    void add(
+      Promise.all(
+        ["gifty-anniversary.jpg", "gifty-mama.jpg"].map(async (name) => {
+          const response = await fetch(
+            new URL("./examples/" + name + "?v=2", document.baseURI),
+          );
+          if (
+            !response.ok ||
+            !response.headers.get("content-type")?.startsWith("image/")
+          )
+            throw Error();
+          return new File([await response.blob()], name, {
+            type: "image/jpeg",
+          });
+        }),
+      ),
+    );
   }
   useEffect(() => {
-    if (new URLSearchParams(location.search).get("demo") === "gifty") loadGifty();
+    if (new URLSearchParams(location.search).get("demo") === "gifty")
+      loadGifty();
   }, []);
-  async function add(input: File[] | Promise<File[]>) {
+  async function add(input: File[] | Promise<File[]>, folder = false) {
     if (busy) return;
     setBusy(true);
     setDemoError("");
@@ -237,11 +242,21 @@ function App() {
     try {
       files = await input;
     } catch {
-      setDemoError("The example images could not load. Retry or choose local files.");
+      setDemoError(
+        folder
+          ? "Could not read that folder. Try the folder picker or choose individual files."
+          : "The example images could not load. Retry or choose local files.",
+      );
       setBusy(false);
       return;
     }
-    if (!files.length) { setBusy(false); return; }
+    if (!files.length) {
+      setDemoError(
+        "No supported media found. Try a folder with images or videos.",
+      );
+      setBusy(false);
+      return;
+    }
     const next = files.map((file) => ({
       file,
       url: URL.createObjectURL(file),
@@ -255,8 +270,7 @@ function App() {
       } catch {
         result = {
           ...row,
-          error:
-            "Could not read this file. Use a supported image or video container and check for damage.",
+          error: readError(row.file),
         };
       }
       setRows((prev) => prev.map((e) => (e === row ? result : e)));
@@ -266,16 +280,14 @@ function App() {
   function clear() {
     rows.forEach((row) => URL.revokeObjectURL(row.url));
     setRows([]);
+    setDemoError("");
     setSelected(0);
   }
-  function download() {
-    const anchor = document.createElement("a");
-    anchor.href = URL.createObjectURL(
-      new Blob(["\uFEFF", csv(rows)], { type: "text/csv;charset=utf-8" }),
+  function download(items: Entry[] = rows) {
+    save(
+      new Blob(["\uFEFF", csv(items)], { type: "text/csv;charset=utf-8" }),
+      items === rows ? "creative-inspection.csv" : "filtered-inspection.csv",
     );
-    anchor.download = "creative-inspection.csv";
-    anchor.click();
-    setTimeout(() => URL.revokeObjectURL(anchor.href), 30000);
   }
   return (
     <div className={light ? "app light" : "app"}>
@@ -287,11 +299,11 @@ function App() {
           </div>
           <div className="tools">
             <span>
-              <ShieldCheck size={17} /> Local processing
+              <ShieldCheck size={17} /> {tr("Local processing")}
             </span>
             <button
               className="icon"
-              aria-label={light ? "Use dark theme" : "Use light theme"}
+              aria-label={light ? tr("Use dark theme") : tr("Use light theme")}
               onClick={() => setLight(!light)}
             >
               {light ? <Moon /> : <Sun />}
@@ -299,9 +311,11 @@ function App() {
           </div>
         </div>
       </header>
+      <Guide />
       <main className="wrap">
         <input
           hidden
+          aria-label="Media files"
           ref={picker}
           type="file"
           multiple
@@ -311,9 +325,28 @@ function App() {
             e.currentTarget.value = "";
           }}
         />
+        <input
+          hidden
+          aria-label="Media folder"
+          ref={folderPicker}
+          type="file"
+          multiple
+          {...{ webkitdirectory: "" }}
+          onChange={(e) => {
+            void add(
+              Array.from(e.currentTarget.files ?? []).filter(acceptedMedia),
+              true,
+            );
+            e.currentTarget.value = "";
+          }}
+        />
         <div className="intro">
           <div>
-            <h1>{active ? "Inspection report" : "Inspect your ad creative"}</h1>
+            <h1>
+              {active
+                ? tr("Inspection report")
+                : tr("Inspect your ad creative")}
+            </h1>
             <p aria-live="polite">
               {active
                 ? busy
@@ -324,15 +357,17 @@ function App() {
                     " inspected · " +
                     rows.filter((r) => r.error).length +
                     " unreadable"
-                : "Check images and videos against placement specs before launch."}
+                : tr(
+                    "Check images and videos against placement specs before launch.",
+                  )}
             </p>
           </div>
           {active && (
             <div className="actions">
               <button
                 className="icon"
-                aria-label="Clear all files"
-                title="Clear all files"
+                aria-label={tr("Clear all files")}
+                title={tr("Clear all files")}
                 disabled={busy}
                 onClick={clear}
               >
@@ -340,11 +375,16 @@ function App() {
               </button>
               <button disabled={busy} onClick={choose}>
                 <Plus />
-                Add files
+                {tr("Add files")}
               </button>
-              <button disabled={busy} className="primary" onClick={download}>
+              {folderButton}
+              <button
+                disabled={busy}
+                className="primary"
+                onClick={() => download()}
+              >
                 <Download />
-                Export CSV
+                {tr("Export CSV")}
               </button>
             </div>
           )}
@@ -363,7 +403,8 @@ function App() {
             ))}
           </div>
         )}
-        <div className="layout">
+        {demoError && <p role="alert">{demoError}</p>}
+        <div className="layout" id="inspection-details" tabIndex={-1}>
           <div className="left">
             {active ? (
               active.asset ? (
@@ -386,46 +427,80 @@ function App() {
                   onDrop={(e) => {
                     e.preventDefault();
                     setDrag(false);
-                    void add(Array.from(e.dataTransfer.files));
+                    if (!busy) void add(droppedFiles(e.dataTransfer), true);
                   }}
                 >
                   <Art />
-                  <h2>Drop images or videos here</h2>
-                  <p>Select one file or inspect an entire batch.</p>
-                  <button className="primary" onClick={choose}>
-                    <Upload />
-                    Choose files
-                  </button>
+                  <h2>{tr("Drop images or videos here")}</h2>
+                  <p>{tr("Select one file or inspect an entire batch.")}</p>
+                  <div className="import-actions">
+                    <button
+                      className="primary"
+                      disabled={busy}
+                      onClick={choose}
+                    >
+                      <Upload />
+                      {tr("Choose files")}
+                    </button>
+                    {folderButton}
+                  </div>
                   <small>JPG, PNG, GIF, WebP · MP4, MOV, WebM, MKV</small>
                 </div>
-                <button className="demo gifty" onClick={loadGifty} disabled={busy}>
-                  <span className="pair" aria-hidden="true"><img src="./examples/gifty-anniversary.jpg?v=2" alt="" /><img src="./examples/gifty-mama.jpg?v=2" alt="" /></span>
-                  <span>Inspect Gifty PH ads<small>Two AI concepts · 4:5 and 1:1</small></span><ArrowRight />
+                <button
+                  className="demo gifty"
+                  onClick={loadGifty}
+                  disabled={busy}
+                >
+                  <span className="pair" aria-hidden="true">
+                    <img src="./examples/gifty-anniversary.jpg?v=2" alt="" />
+                    <img src="./examples/gifty-mama.jpg?v=2" alt="" />
+                  </span>
+                  <span>
+                    {tr("Inspect Gifty PH ads")}
+                    <small>{tr("Two AI concepts · 4:5 and 1:1")}</small>
+                  </span>
+                  <ArrowRight />
                 </button>
-                {demoError && <p role="alert">{demoError}</p>}
+
                 <button
                   className="demo"
-                  disabled={busy} onClick={() => void add(sample().then(file => [file]))}
+                  disabled={busy}
+                  onClick={() => void add(sample().then((file) => [file]))}
                 >
-                  <ImagePlus /> Try a sample creative <ArrowRight />
+                  <ImagePlus /> {tr("Try a sample creative")} <ArrowRight />
                 </button>
               </>
             )}
             <div className="local">
-              <ShieldCheck size={18} /> Files stay on this device. No uploads or
-              sign-in.
+              <ShieldCheck size={18} />{" "}
+              {tr("Files stay on this device. No uploads or sign-in.")}
             </div>
           </div>
           <Specs entry={active} />
         </div>
+        {active && !busy && (
+          <Matrix
+            rows={rows}
+            exportCsv={download}
+            select={(i) => {
+              setSelected(i);
+              requestAnimationFrame(() =>
+                document
+                  .querySelector<HTMLElement>("#inspection-details")
+                  ?.focus(),
+              );
+            }}
+          />
+        )}
+        {active && !busy && <Studio rows={rows} selected={selected} />}
       </main>
       <footer className="wrap">
         <span>
-          Built by{" "}
+          {tr("Built by")}{" "}
           <a href="https://neilangelomartinez.github.io/">Neil Martinez</a>
         </span>
         <a href="https://github.com/neilangelomartinez/creative-inspector">
-          Source on GitHub <ArrowUpRight size={15} />
+          {tr("Source on GitHub")} <ArrowUpRight size={15} />
         </a>
       </footer>
     </div>

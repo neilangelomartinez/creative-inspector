@@ -1,0 +1,75 @@
+.app .guide-row {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: -20px;
+}
+.guide-row button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 0 9px;
+  min-height: 44px;
+  background: transparent;
+  border: none;
+  color: var(--sub, var(--muted));
+  font: inherit;
+  font-weight: 600;
+  font-size: 13px;
+  cursor: pointer;
+}
+.guide-row button:hover:not(:disabled) {
+  color: var(--accent);
+}
+.guide-row button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+dialog.guide-sheet {
+  box-sizing: border-box;
+  margin: auto;
+  background: var(--panel);
+  color: inherit;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  width: min(440px, 92vw);
+  padding: 24px;
+}
+.guide-sheet::backdrop {
+  background: #080810ad;
+}
+.tour-top,
+.tour-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.tour-top strong {
+  color: var(--accent);
+  font-size: 13px;
+}
+.guide-sheet h2 {
+  font-size: 24px;
+  line-height: 1.2;
+  margin: 16px 0 10px;
+}
+.guide-sheet p {
+  font-size: 16px;
+  line-height: 1.6;
+  margin: 0 0 20px;
+  color: var(--sub, var(--muted));
+}
+.guide-sheet .tour-bottom button:last-child {
+  border: 1px solid var(--accent);
+  color: var(--accent);
+  border-radius: 10px;
+  padding: 0 16px;
+}
+@media (max-width: 760px) {
+  .app .guide-row {
+    margin-bottom: -10px;
+  }
+}

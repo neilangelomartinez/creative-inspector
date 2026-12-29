@@ -1,0 +1,148 @@
+.studio {
+  margin-top: 24px;
+  padding: clamp(14px, 2vw, 26px);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--panel);
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+.studio .st-layout {
+  display: grid;
+  grid-template-columns: 1fr 1.25fr 1fr;
+  gap: clamp(16px, 2.5vw, 36px);
+  margin-top: 24px;
+}
+.studio .st-layout > * {
+  min-width: 0;
+}
+.studio .st-single {
+  grid-template-columns: 1fr;
+}
+.studio h3 {
+  font-size: 16px;
+  margin: 24px 0 12px;
+}
+.studio h3:first-child {
+  margin-top: 0;
+}
+.studio label {
+  display: grid;
+  gap: 5px;
+  margin: 10px 0;
+  font-weight: 650;
+}
+.studio input,
+.studio select {
+  display: block;
+  min-width: 0;
+  width: 100%;
+  height: 44px;
+  accent-color: var(--accent);
+  margin: 0;
+  color: inherit;
+  cursor: pointer;
+}
+.studio input:not([type="range"]),
+.studio select {
+  background: var(--drop);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font: inherit;
+  font-size: 16px;
+  padding: 0 10px;
+}
+.studio input[type="text"] {
+  cursor: text;
+}
+.studio .st-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 12px;
+}
+.studio code {
+  display: block;
+  margin: 8px 0 15px;
+  padding: 12px;
+  background: var(--raise);
+  border-radius: 9px;
+}
+.studio small,
+.studio [role="status"],
+.studio details {
+  margin: 10px 0;
+}
+.studio summary {
+  cursor: pointer;
+  font-weight: 700;
+  min-height: 44px;
+}
+.studio fieldset {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.studio .st-actions {
+  display: flex;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+.studio .st-actions button {
+  flex: auto;
+}
+.studio button[aria-pressed="true"] {
+  border-color: var(--accent);
+}
+.studio .st-frame {
+  margin: auto;
+  position: relative;
+  width: 100%;
+  max-width: 380px;
+  overflow: hidden;
+  border-radius: 10px;
+}
+.studio .st-frame canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.studio .st-frame :is(i, b, span) {
+  position: absolute;
+  outline: 1px dashed white;
+  box-shadow: 0 0 0 1px #222;
+}
+.studio .st-frame i {
+  box-shadow: 0 0 0 500px #0005;
+}
+.studio .st-frame b {
+  outline: 3px solid #52e6ff;
+  z-index: 1;
+}
+.studio .st-frame span {
+  outline: 2px solid #6ce9a3;
+}
+.studio .st-frame .warn {
+  outline-color: #ff835a;
+}
+.studio ol {
+  max-height: 180px;
+  overflow: auto;
+  padding-left: 24px;
+}
+@media (max-width: 940px) {
+  .studio .st-layout {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .studio .st-layout > div:last-child {
+    grid-column: 1/-1;
+  }
+}
+@media (max-width: 640px) {
+  .studio .st-layout {
+    display: flex;
+    flex-direction: column;
+  }
+  .studio .st-frame {
+    max-width: 265px;
+  }
+}

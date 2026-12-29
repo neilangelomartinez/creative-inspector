@@ -121,6 +121,24 @@ export const placements: Placement[] = [
       ...(a.width < a.height ? ["Mobile only"] : []),
     ],
   },
+  {
+    label: "Instagram Feed",
+    type: "Image",
+    spec: "Feed image · 4:5",
+    ratios: [0.8],
+    link: "https://business-auth.facebook.com/business/ads-guide/update/image/instagram-feed/outcome-leads/on-ad",
+    limits: (a) => [...size(a, 30), ...min(a, 500, 0)],
+    tips: (a) => ext(a, image),
+  },
+  {
+    label: "Instagram Stories",
+    type: "Image",
+    spec: "Story image · 9:16",
+    ratios: [9 / 16],
+    link: "https://business-auth.facebook.com/business/ads-guide/update/image/instagram-story/traffic/website",
+    limits: (a) => [...size(a, 30), ...min(a, 500, 0)],
+    tips: (a) => ext(a, image),
+  },
 ];
 export function inspect(a: Asset, p: Placement) {
   if (a.kind !== p.type)
@@ -131,7 +149,9 @@ export function inspect(a: Asset, p: Placement) {
   const issues = p.limits(a);
   const notes = [
     ...issues,
-    ...(p.ratios.some((r) => match(a, r)) ? [] : ["Review aspect ratio"]),
+    ...(p.ratios.some((r) => match(a, r))
+      ? []
+      : ["Review framing for " + p.spec]),
     ...(p.tips?.(a) ?? []),
   ];
   return {
@@ -182,7 +202,7 @@ export function csv(rows: Entry[]) {
       ...placements.map((p) => p.label),
     ],
     ...rows.map(({ file, error, asset: a }) => [
-      file.name,
+      fileLabel(file),
       error,
       naming(file.name),
       a?.format,
@@ -203,4 +223,35 @@ export function csv(rows: Entry[]) {
   ]
     .map((row) => row.map(quote).join(","))
     .join("\r\n");
+}
+
+export const statuses = [
+  "All files",
+  "Flagged",
+  "Outside limits",
+  "Review",
+  "Fits checks",
+  "Unreadable",
+];
+export function fileLabel(file: File) {
+  return file.webkitRelativePath || file.name;
+}
+export function matchesFilter(
+  row: Entry,
+  columns: Placement[],
+  filter: string,
+) {
+  if (!row.asset)
+    return (
+      !!row.error && ["All files", "Flagged", "Unreadable"].includes(filter)
+    );
+  const asset = row.asset;
+  const applicable = columns
+    .filter((p) => p.type === asset.kind)
+    .map((p) => inspect(asset, p).status);
+  if (!applicable.length) return false;
+  if (filter === "All files") return true;
+  if (filter === "Fits checks") return applicable.every((s) => s === filter);
+  if (filter === "Flagged") return applicable.some((s) => s !== "Fits checks");
+  return applicable.includes(filter);
 }
