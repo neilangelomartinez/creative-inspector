@@ -221,7 +221,7 @@ function App() {
   const [demoError, setDemoError] = useState("");
   function loadGifty() {
     void add(Promise.all(["gifty-anniversary.jpg", "gifty-mama.jpg"].map(async name => {
-      const response = await fetch(new URL("./examples/" + name, document.baseURI));
+      const response = await fetch(new URL("./examples/" + name + "?v=2", document.baseURI));
       if (!response.ok || !response.headers.get("content-type")?.startsWith("image/")) throw Error();
       return new File([await response.blob()], name, { type: "image/jpeg" });
     })));
@@ -399,7 +399,7 @@ function App() {
                   <small>JPG, PNG, GIF, WebP · MP4, MOV, WebM, MKV</small>
                 </div>
                 <button className="demo gifty" onClick={loadGifty} disabled={busy}>
-                  <span className="pair" aria-hidden="true"><img src="./examples/gifty-anniversary.jpg" alt="" /><img src="./examples/gifty-mama.jpg" alt="" /></span>
+                  <span className="pair" aria-hidden="true"><img src="./examples/gifty-anniversary.jpg?v=2" alt="" /><img src="./examples/gifty-mama.jpg?v=2" alt="" /></span>
                   <span>Inspect Gifty PH ads<small>Two AI concepts · 4:5 and 1:1</small></span><ArrowRight />
                 </button>
                 {demoError && <p role="alert">{demoError}</p>}
