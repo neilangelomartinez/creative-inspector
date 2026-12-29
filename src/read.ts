@@ -1,0 +1,129 @@
+import type { Asset } from "./specs";
+
+export async function read(file: File, url: string): Promise<Asset> {
+  const common = { name: file.name, bytes: file.size };
+  const bytes = new Uint8Array(await file.slice(0, 16).arrayBuffer());
+  const sig = String.fromCharCode(...bytes);
+  const format = sig.startsWith("\xff\xd8\xff")
+    ? "JPG"
+    : sig.startsWith("\x89PNG")
+      ? "PNG"
+      : sig.startsWith("GIF8")
+        ? "GIF"
+        : sig.startsWith("RIFF") && sig.slice(8, 12) === "WEBP"
+          ? "WEBP"
+          : "";
+  if (format) {
+    const img = new Image();
+    img.src = url;
+    await img.decode();
+    return {
+      ...common,
+      kind: "Image",
+      format,
+      width: img.naturalWidth,
+      height: img.naturalHeight,
+    };
+  }
+  const { Input, MP4, QTFF, WEBM, MATROSKA, BlobSource } =
+    await import("mediabunny");
+  const input = new Input({
+    source: new BlobSource(file),
+    formats: [MP4, QTFF, WEBM, MATROSKA],
+  });
+  try {
+    const container = await input.getFormat();
+    const track = await input.getPrimaryVideoTrack();
+    if (!track) throw Error();
+    const [width, height, seconds, codec, stats] = await Promise.all([
+      track.getDisplayWidth(),
+      track.getDisplayHeight(),
+      input.computeDuration(),
+      track.getCodec(),
+      track.computePacketStats(180).catch(() => null),
+    ]);
+    if (![width, height, seconds].every((n) => Number.isFinite(n) && n > 0))
+      throw Error();
+    return {
+      ...common,
+      kind: "Video",
+      format:
+        container === MP4
+          ? "MP4"
+          : container === QTFF
+            ? "MOV"
+            : container === WEBM
+              ? "WEBM"
+              : "MKV",
+      width,
+      height,
+      seconds,
+      codec: codec ?? "Unknown",
+      fps:
+        stats && Number.isFinite(stats.averagePacketRate)
+          ? +stats.averagePacketRate.toFixed(2)
+          : undefined,
+      kbps:
+        stats && Number.isFinite(stats.averageBitrate)
+          ? Math.round(stats.averageBitrate / 1000)
+          : undefined,
+    };
+  } finally {
+    input.dispose();
+  }
+}
+export function sample() {
+  const canvas = document.createElement("canvas");
+  canvas.width = 1200;
+  canvas.height = 1200;
+  const c = canvas.getContext("2d")!;
+  const sky = c.createLinearGradient(0, 0, 0, 1200);
+  sky.addColorStop(0, "#171540");
+  sky.addColorStop(0.55, "#ed5840");
+  sky.addColorStop(1, "#ffc888");
+  c.fillStyle = sky;
+  c.fillRect(0, 0, 1200, 1200);
+  c.fillStyle = "#ffd496";
+  c.beginPath();
+  c.arc(600, 705, 280, 0, Math.PI * 2);
+  c.fill();
+  for (let i = 0; i < 6; i++) {
+    c.fillStyle = [
+      "#c04731",
+      "#963233",
+      "#66223a",
+      "#45192f",
+      "#26122a",
+      "#100e1c",
+    ][i];
+    c.beginPath();
+    c.moveTo(0, 1200);
+    for (let x = 0; x <= 1200; x++)
+      c.lineTo(
+        x,
+        740 +
+          i * 62 +
+          Math.sin(i * 8 + x / 210) * 86 +
+          Math.sin(i + x / 60) * 14 +
+          Math.sin(x / 3) * 2,
+      );
+    c.lineTo(1200, 1200);
+    c.fill();
+  }
+  c.fillStyle = "white";
+  c.textAlign = "center";
+  c.font = "bold 148px sans-serif";
+  c.fillText("AFTERGLOW", 600, 300);
+  c.font = "36px monospace";
+  c.fillText("FIELD JOURNAL   /   VOL. 01", 600, 385);
+  return new Promise<File>((resolve, reject) =>
+    canvas.toBlob(
+      (b) =>
+        b
+          ? resolve(new File([b], "afterglow_01.jpg", { type: b.type }))
+          : reject(),
+      "image/jpeg",
+      0.93,
+    ),
+  );
+}
